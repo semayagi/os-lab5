@@ -4,6 +4,7 @@ project(os_lab5 LANGUAGES C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
+add_compile_options(-Wall -Wextra)
 
 add_library(implementation1 SHARED inc/lib1.c)
 add_library(implementation2 SHARED inc/lib2.c)
@@ -21,7 +22,7 @@ target_link_libraries(program1 PRIVATE implementation1)
 add_executable(program2 inc/program2.c)
 if(CMAKE_DL_LIBS)
     target_link_libraries(program2 PRIVATE "${CMAKE_DL_LIBS}")
-endif()в
+endif()
 
 # Keep the link-time dependency of program1 discoverable beside the executable.
 if(UNIX)

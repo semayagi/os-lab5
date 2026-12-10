@@ -1,7 +1,5 @@
 #define _POSIX_C_SOURCE 200809L
 
-#include "lib.h"
-
 #include <dlfcn.h>
 #include <errno.h>
 #include <limits.h>
@@ -11,6 +9,8 @@
 #include <string.h>
 #include <ctype.h>
 
+/* Контракты библиотек. program2 не подключает lib.h и не линкуется с библиотеками:
+ * знает только сигнатуры функций и имена символов, которые ищет через dlsym(). */
 typedef float (*e_function)(int);
 typedef char *(*translation_function)(long);
 
@@ -87,11 +87,16 @@ static int load_implementation(const char *path, Implementation *implementation)
     return 1;
 }
 
-static void close_implementation(Implementation *implementation)
+static int close_implementation(Implementation *implementation)
 {
-    if (implementation->handle != NULL)
-        dlclose(implementation->handle);
+    int result = 0;
+    if (implementation->handle != NULL && dlclose(implementation->handle) != 0)
+    {
+        fprintf(stderr, "dlclose(%s): %s\n", implementation->path, dlerror());
+        result = -1;
+    }
     implementation->handle = NULL;
+    return result;
 }
 
 int main(void)
@@ -124,7 +129,7 @@ int main(void)
             Implementation next = {0};
             if (load_implementation(paths[next_index], &next))
             {
-                close_implementation(&active);
+                close_implementation(&active); /* ошибку уже напечатали; новая библиотека загружена, продолжаем */
                 active = next;
                 active_index = next_index;
                 printf("Подключена реализация: %s\n", active.path);
@@ -158,7 +163,9 @@ int main(void)
         }
     }
 
+    int status = ferror(stdin) ? EXIT_FAILURE : EXIT_SUCCESS;
     free(line);
-    close_implementation(&active);
-    return ferror(stdin) ? EXIT_FAILURE : EXIT_SUCCESS;
+    if (close_implementation(&active) == -1)
+        status = EXIT_FAILURE;
+    return status;
 }
