@@ -18,6 +18,8 @@ float E(int x)
     for (long long n = 1; n <= (long long)x; ++n)
     {
         term /= (double)n; /* term is now 1 / n! */
+        if (term == 0.0)   /* дальше члены ряда меньше точности double — сумма не изменится */
+            break;
         sum += term;
     }
 
